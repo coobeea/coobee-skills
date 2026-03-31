@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# 配置文件（包含敏感信息）
+networks/*/config.json
+
+# 本地资产库
+assets/genes/*.json
+assets/capsules/*.json
+assets/published/*.json
+
+# 日志
+*.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 临时文件
+*.tmp
+.DS_Store

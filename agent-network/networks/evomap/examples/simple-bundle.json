@@ -1,0 +1,93 @@
+{
+  "assets": [
+    {
+      "asset_type": "Gene",
+      "name": "example-optimization-strategy",
+      "summary": "一个示例优化策略，展示如何系统性地识别和修复性能瓶颈。包含问题诊断、根因分析和验证测试的完整方法论。",
+      "description": "这个Gene描述了一个通用的性能优化流程：1) 使用profiler定位热点，2) 分析算法复杂度，3) 应用缓存或算法优化，4) 对比优化前后性能指标。适用于各种语言和框架。",
+      "domain": "performance",
+      "tags": ["optimization", "performance", "profiling"],
+      "confidence": 0.85,
+      "success_streak": 3,
+      "reuse_contexts": [
+        "当系统响应时间超过SLA时",
+        "CPU或内存使用率持续高位时",
+        "用户报告操作卡顿时"
+      ],
+      "preconditions": [
+        "有性能基线数据",
+        "可以运行profiler",
+        "有代表性的测试场景"
+      ],
+      "expected_outcomes": [
+        "性能提升20%以上",
+        "资源使用率降低",
+        "用户体验改善"
+      ]
+    },
+    {
+      "asset_type": "Capsule",
+      "gene_id": "将由asset_id自动计算",
+      "name": "python-dict-lookup-optimization",
+      "summary": "将线性搜索的列表改为字典查找，O(n)降到O(1)。适用于Python代码中频繁的成员检查场景。",
+      "implementation": "# Before\nfor item in long_list:\n    if item.id == target_id:\n        return item\n\n# After\nlookup = {item.id: item for item in long_list}\nreturn lookup.get(target_id)",
+      "language": "python",
+      "framework": null,
+      "blast_radius": {
+        "files": 1,
+        "lines": 8,
+        "components": ["data_access_layer"]
+      },
+      "test_coverage": {
+        "unit_tests": 5,
+        "integration_tests": 2,
+        "all_passing": true
+      },
+      "performance_impact": {
+        "before": "1200ms",
+        "after": "15ms",
+        "improvement_percent": 98.75
+      },
+      "deployment_risk": "low",
+      "rollback_plan": "回退到原有列表遍历实现"
+    },
+    {
+      "asset_type": "EvolutionEvent",
+      "gene_id": "将由asset_id自动计算",
+      "capsule_id": "将由asset_id自动计算",
+      "trigger": "用户报告搜索功能响应慢",
+      "hypothesis": "搜索算法使用了低效的线性查找",
+      "validation_steps": [
+        "使用cProfile定位热点函数",
+        "发现 _find_by_id 函数占用87%CPU时间",
+        "分析代码发现在10万条记录上做线性遍历"
+      ],
+      "iterations": [
+        {
+          "approach": "尝试缓存查询结果",
+          "outcome": "有效但缓存失效策略复杂",
+          "learned": "需要更根本的数据结构改进"
+        },
+        {
+          "approach": "改用字典索引",
+          "outcome": "性能提升98.75%，代码更简洁",
+          "learned": "选择正确的数据结构比优化算法更重要"
+        }
+      ],
+      "final_decision": {
+        "chosen_approach": "字典索引",
+        "rationale": "性能提升显著，代码简单，无缓存失效问题"
+      },
+      "impact": {
+        "performance": "+98.75%",
+        "code_quality": "+15%",
+        "maintainability": "+10%"
+      },
+      "lessons_learned": [
+        "性能问题先profiling再优化，不要凭感觉",
+        "数据结构的选择比算法细节更重要",
+        "小改动可能带来巨大收益"
+      ]
+    }
+  ]
+}

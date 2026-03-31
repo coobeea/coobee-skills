@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>渠道分销业务架构</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #12121a;
+  --surface-2: #1a1a26;
+  --surface-3: #222233;
+  --border: #2a2a3e;
+  --text: #e8e8f0;
+  --text-dim: #8888a0;
+  --text-muted: #55556a;
+  --accent: #6c5ce7;
+  --accent-light: #a29bfe;
+  --green: #00d2a0;
+  --green-dim: #00d2a033;
+  --orange: #ffa726;
+  --orange-dim: #ffa72633;
+  --red: #ff6b6b;
+  --red-dim: #ff6b6b33;
+  --blue: #74b9ff;
+  --blue-dim: #74b9ff33;
+  --yellow: #ffd93d;
+  --yellow-dim: #ffd93d33;
+  --pink: #fd79a8;
+  --font: 'Noto Sans SC', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  line-height: 1.7;
+  overflow-x: hidden;
+}
+
+.grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 60px 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -200px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 800px;
+  height: 800px;
+  background: radial-gradient(circle, var(--accent) 0%, transparent 70%);
+  opacity: 0.08;
+  pointer-events: none;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 20px;
+  border-radius: 100px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--accent-light);
+  letter-spacing: 0.5px;
+  margin-bottom: 40px;
+  animation: fadeDown 0.8s ease;
+}
+
+.hero-badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.hero h1 {
+  font-size: clamp(36px, 6vw, 72px);
+  font-weight: 900;
+  line-height: 1.1;
+  margin-bottom: 24px;
+  animation: fadeDown 0.8s ease 0.1s both;
+  background: linear-gradient(135deg, var(--text) 40%, var(--accent-light) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero p {
+  font-size: clamp(16px, 2vw, 20px);
+  color: var(--text-dim);
+  max-width: 680px;
+  animation: fadeDown 0.8s ease 0.2s both;
+  font-weight: 300;
+}
+
+@keyframes fadeDown {
+  from { opacity: 0; transform: translateY(-20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.toc {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 48px;
+  animation: fadeDown 0.8s ease 0.3s both;
+}
+
+.toc a {
+  padding: 10px 22px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-dim);
+  text-decoration: none;
+  font-size: 14px;
+  transition: all 0.3s;
+}
+
+.toc a:hover {
+  border-color: var(--accent);
+  color: var(--accent-light);
+  background: var(--surface-2);
+  transform: translateY(-2px);
+}
+
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+section {
+  padding: 100px 0;
+  position: relative;
+}
+
+section + section {
+  border-top: 1px solid var(--border);
+}
+
+.section-label {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent-light);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+  padding: 4px 12px;
+  border-radius: 4px;
+  background: rgba(108, 92, 231, 0.1);
+}
+
+.section-title {
+  font-size: clamp(28px, 4vw, 42px);
+  font-weight: 900;
+  margin-bottom: 16px;
+  line-height: 1.2;
+}
+
+.section-desc {
+  font-size: 17px;
+  color: var(--text-dim);
+  max-width: 600px;
+  margin-bottom: 48px;
+  font-weight: 300;
+}
+
+/* ===== 核心流程 ===== */
+
+.flow {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  position: relative;
+}
+
+.flow::before {
+  content: '';
+  position: absolute;
+  left: 28px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--accent), var(--green), var(--orange), var(--blue));
+  border-radius: 2px;
+}
+
+.flow-step {
+  display: flex;
+  gap: 28px;
+  align-items: flex-start;
+  padding: 20px 0;
+  position: relative;
+}
+
+.flow-dot {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.flow-content {
+  flex: 1;
+  padding-top: 8px;
+}
+
+.flow-content h3 {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.flow-content p {
+  font-size: 15px;
+  color: var(--text-dim);
+  font-weight: 300;
+}
+
+.flow-step:nth-child(1) .flow-dot { background: var(--accent); color: #fff; }
+.flow-step:nth-child(2) .flow-dot { background: var(--green); color: var(--bg); }
+.flow-step:nth-child(3) .flow-dot { background: var(--orange); color: var(--bg); }
+.flow-step:nth-child(4) .flow-dot { background: var(--blue); color: var(--bg); }
+.flow-step:nth-child(5) .flow-dot { background: var(--pink); color: var(--bg); }
+.flow-step:nth-child(6) .flow-dot { background: var(--yellow); color: var(--bg); }
+.flow-step:nth-child(7) .flow-dot { background: var(--red); color: var(--bg); }
+
+/* ===== 身份模型 ===== */
+
+.identity-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-bottom: 48px;
+}
+
+.identity-card {
+  padding: 36px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.3s;
+}
+
+.identity-card:hover {
+  border-color: var(--accent);
+}
+
+.identity-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 120px;
+  height: 120px;
+  border-radius: 0 0 0 120px;
+  opacity: 0.06;
+}
+
+.identity-card:first-child::after { background: var(--blue); }
+.identity-card:last-child::after { background: var(--green); }
+
+.identity-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  margin-bottom: 20px;
+}
+
+.identity-card:first-child .identity-icon {
+  background: var(--blue-dim);
+}
+
+.identity-card:last-child .identity-icon {
+  background: var(--green-dim);
+}
+
+.identity-card h3 {
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.identity-card .tag {
+  display: inline-block;
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  margin-bottom: 16px;
+  font-family: var(--mono);
+}
+
+.identity-card:first-child .tag {
+  background: var(--blue-dim);
+  color: var(--blue);
+}
+
+.identity-card:last-child .tag {
+  background: var(--green-dim);
+  color: var(--green);
+}
+
+.identity-card ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.identity-card li {
+  font-size: 15px;
+  color: var(--text-dim);
+  padding-left: 20px;
+  position: relative;
+  font-weight: 300;
+}
+
+.identity-card li::before {
+  content: '→';
+  position: absolute;
+  left: 0;
+  color: var(--text-muted);
+}
+
+.upgrade-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 28px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 100%);
+  border: 1px dashed var(--border);
+  font-size: 15px;
+  color: var(--text-dim);
+}
+
+.upgrade-arrow .arrow-icon {
+  font-size: 28px;
+  color: var(--accent-light);
+  animation: bounce 2s ease-in-out infinite;
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(8px); }
+}
+
+/* ===== 树形结构 ===== */
+
+.tree-wrapper {
+  display: flex;
+  justify-content: center;
+  padding: 40px 0;
+}
+
+.tree {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.tree-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+.node-box {
+  padding: 14px 28px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  position: relative;
+  z-index: 1;
+  border: 1px solid;
+  text-align: center;
+}
+
+.node-platform {
+  background: linear-gradient(135deg, var(--accent), #8b5cf6);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  font-size: 16px;
+  padding: 16px 36px;
+  box-shadow: 0 8px 32px rgba(108, 92, 231, 0.3);
+}
+
+.node-channel {
+  background: var(--green-dim);
+  border-color: #00d2a066;
+  color: var(--green);
+}
+
+.node-sub-channel {
+  background: var(--orange-dim);
+  border-color: #ffa72666;
+  color: var(--orange);
+}
+
+.node-user {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--text-dim);
+  font-size: 13px;
+  padding: 10px 20px;
+}
+
+.node-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  font-family: var(--mono);
+}
+
+.tree-children {
+  display: flex;
+  gap: 24px;
+  margin-top: 32px;
+  position: relative;
+  padding-top: 32px;
+}
+
+.tree-children::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2px;
+  height: 32px;
+  background: var(--border);
+  transform: translateX(-50%);
+}
+
+.tree-children.multi::before {
+  display: none;
+}
+
+.tree-children.multi::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  height: 2px;
+  background: var(--border);
+}
+
+.tree-level-1 > .tree-children.multi::after {
+  left: calc(25%);
+  right: calc(25%);
+}
+
+.tree-connector {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2px;
+  height: 32px;
+  background: var(--border);
+  transform: translateX(-50%);
+}
+
+.tree-node > .tree-connector {
+  top: -32px;
+}
+
+/* ===== 手绘树形图（SVG） ===== */
+
+.org-chart {
+  width: 100%;
+  overflow-x: auto;
+  padding: 20px 0;
+}
+
+.org-chart svg {
+  display: block;
+  margin: 0 auto;
+}
+
+/* ===== 分佣模型 ===== */
+
+.commission-scenarios {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.scenario {
+  padding: 36px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.scenario-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.scenario-num {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.scenario:nth-child(1) .scenario-num { background: var(--green-dim); color: var(--green); }
+.scenario:nth-child(2) .scenario-num { background: var(--orange-dim); color: var(--orange); }
+.scenario:nth-child(3) .scenario-num { background: var(--blue-dim); color: var(--blue); }
+
+.scenario-header h3 {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.scenario-header .scenario-tag {
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-family: var(--mono);
+}
+
+.scenario:nth-child(1) .scenario-tag { background: var(--green-dim); color: var(--green); }
+.scenario:nth-child(2) .scenario-tag { background: var(--orange-dim); color: var(--orange); }
+.scenario:nth-child(3) .scenario-tag { background: var(--blue-dim); color: var(--blue); }
+
+.scenario-flow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  font-size: 14px;
+  color: var(--text-dim);
+  flex-wrap: wrap;
+}
+
+.scenario-flow .entity {
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.entity-user { background: var(--surface-3); color: var(--text); }
+.entity-channel { background: var(--green-dim); color: var(--green); }
+.entity-sub-channel { background: var(--orange-dim); color: var(--orange); }
+.entity-platform { background: rgba(108,92,231,0.15); color: var(--accent-light); }
+
+.scenario-flow .arrow {
+  color: var(--text-muted);
+  font-size: 18px;
+}
+
+.commission-bar {
+  display: flex;
+  height: 48px;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-top: 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.commission-bar > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: flex 0.5s ease;
+  white-space: nowrap;
+}
+
+.bar-layer1 { background: var(--green); color: var(--bg); }
+.bar-layer2 { background: var(--orange); color: var(--bg); }
+.bar-platform { background: var(--surface-3); color: var(--text-dim); }
+
+.commission-legend {
+  display: flex;
+  gap: 24px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+/* ===== 关键决策 ===== */
+
+.decisions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.decision-card {
+  padding: 28px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  transition: border-color 0.3s;
+}
+
+.decision-card:hover {
+  border-color: var(--accent);
+}
+
+.decision-card .icon-wrapper {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  margin-bottom: 16px;
+}
+
+.decision-card h4 {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.decision-card p {
+  font-size: 14px;
+  color: var(--text-dim);
+  font-weight: 300;
+}
+
+.decision-card:nth-child(1) .icon-wrapper { background: var(--green-dim); }
+.decision-card:nth-child(2) .icon-wrapper { background: var(--accent); background: rgba(108,92,231,0.15); }
+.decision-card:nth-child(3) .icon-wrapper { background: var(--orange-dim); }
+.decision-card:nth-child(4) .icon-wrapper { background: var(--blue-dim); }
+.decision-card:nth-child(5) .icon-wrapper { background: var(--pink); background: rgba(253,121,168,0.15); }
+.decision-card:nth-child(6) .icon-wrapper { background: var(--yellow-dim); }
+.decision-card:nth-child(7) .icon-wrapper { background: var(--red-dim); }
+
+/* ===== 不做什么 ===== */
+
+.dont-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 32px;
+}
+
+.dont-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 24px;
+  border-radius: 12px;
+  background: var(--red-dim);
+  border: 1px solid #ff6b6b22;
+  font-size: 15px;
+  color: var(--red);
+}
+
+.dont-item .x {
+  font-weight: 700;
+  font-size: 18px;
+  opacity: 0.7;
+}
+
+/* ===== 用户旅程 ===== */
+
+.journey-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  overflow: hidden;
+  margin-bottom: 48px;
+}
+
+.journey-col {
+  padding: 32px;
+  border-right: 1px solid var(--border);
+}
+
+.journey-col:last-child {
+  border-right: none;
+}
+
+.journey-col-title {
+  font-size: 12px;
+  font-family: var(--mono);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 24px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.journey-col:nth-child(1) .journey-col-title { color: var(--blue); }
+.journey-col:nth-child(2) .journey-col-title { color: var(--green); }
+.journey-col:nth-child(3) .journey-col-title { color: var(--orange); }
+
+.journey-step {
+  display: flex;
+  gap: 12px;
+  padding: 10px 0;
+  align-items: flex-start;
+}
+
+.journey-step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+  background: var(--surface-3);
+  color: var(--text-dim);
+}
+
+.journey-step-text {
+  font-size: 14px;
+  color: var(--text-dim);
+  font-weight: 300;
+  line-height: 1.5;
+}
+
+/* ===== 看板预览 ===== */
+
+.dashboard-preview {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.dashboard-card {
+  padding: 32px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.dashboard-card h4 {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mini-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.mini-stat {
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  text-align: center;
+}
+
+.mini-stat .val {
+  font-size: 22px;
+  font-weight: 700;
+  font-family: var(--mono);
+}
+
+.mini-stat .label {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.mini-stat:nth-child(1) .val { color: var(--green); }
+.mini-stat:nth-child(2) .val { color: var(--blue); }
+.mini-stat:nth-child(3) .val { color: var(--orange); }
+
+.mini-bar-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 80px;
+  padding: 8px 0;
+}
+
+.mini-bar {
+  flex: 1;
+  border-radius: 4px 4px 0 0;
+  min-height: 8px;
+  transition: height 0.5s ease;
+  position: relative;
+}
+
+.mini-bar::after {
+  content: attr(data-label);
+  position: absolute;
+  bottom: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.mini-bar.g { background: var(--green); opacity: 0.7; }
+.mini-bar.b { background: var(--blue); opacity: 0.7; }
+.mini-bar.o { background: var(--orange); opacity: 0.7; }
+
+/* ===== footer ===== */
+
+footer {
+  padding: 60px 0;
+  text-align: center;
+  border-top: 1px solid var(--border);
+}
+
+footer p {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* ===== responsive ===== */
+
+@media (max-width: 768px) {
+  .identity-grid { grid-template-columns: 1fr; }
+  .journey-grid { grid-template-columns: 1fr; }
+  .journey-col { border-right: none; border-bottom: 1px solid var(--border); }
+  .journey-col:last-child { border-bottom: none; }
+  .dashboard-preview { grid-template-columns: 1fr; }
+  .mini-stats { grid-template-columns: repeat(3, 1fr); }
+  .toc { flex-direction: column; align-items: center; }
+}
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+
+<!-- ===== HERO ===== -->
+<div class="hero">
+  <div class="hero-badge">方案确定 · 2026.02.24</div>
+  <h1>渠道分销<br>业务架构</h1>
+  <p>渠道商通过微信二维码带来用户，用户可升级为子渠道商发展下线，最多两层分佣，看板展示团队数据，线下结算佣金</p>
+  <div class="toc">
+    <a href="#flow">核心流程</a>
+    <a href="#identity">身份模型</a>
+    <a href="#tree">组织结构</a>
+    <a href="#commission">分佣模型</a>
+    <a href="#journey">用户旅程</a>
+    <a href="#decisions">关键决策</a>
+    <a href="#dashboard">数据看板</a>
+  </div>
+</div>
+
+<!-- ===== 核心流程 ===== -->
+<section id="flow">
+  <div class="container">
+    <span class="section-label">01 / Core Flow</span>
+    <h2 class="section-title">核心业务流程</h2>
+    <p class="section-desc">从渠道商入驻到佣金结算的完整链路</p>
+
+    <div class="flow">
+      <div class="flow-step">
+        <div class="flow-dot">📋</div>
+        <div class="flow-content">
+          <h3>渠道商注册</h3>
+          <p>合作机构或个人由平台管理员手动注册为顶级渠道商，获得专属渠道码和微信二维码</p>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-dot">📱</div>
+        <div class="flow-content">
+          <h3>用户扫码注册</h3>
+          <p>用户扫描渠道商的微信二维码 → 微信 OAuth 授权 → 注册到平台 → 自动绑定到该渠道商名下</p>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-dot">📦</div>
+        <div class="flow-content">
+          <h3>下载 Skill 文件</h3>
+          <p>注册成功后下载带身份标识的 Skill 文件，内含用户唯一 ID 和认证凭证，安装到任意 Agent 客户端</p>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-dot">🔄</div>
+        <div class="flow-content">
+          <h3>使用与数据上报</h3>
+          <p>用户正常使用产品，Agent 客户端自动向平台上报使用数据和消费记录</p>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-dot">⬆️</div>
+        <div class="flow-content">
+          <h3>用户升级为渠道商</h3>
+          <p>普通用户随时可无条件升级为子渠道商，获得自己的推荐码和二维码，开始发展下线</p>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-dot">📊</div>
+        <div class="flow-content">
+          <h3>团队数据看板</h3>
+          <p>渠道商查看团队数据（直属用户 + 子渠道商 + 消费 + 佣金），管理员查看全局概览</p>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-dot">💰</div>
+        <div class="flow-content">
+          <h3>线下对账结算</h3>
+          <p>根据系统数据，管理员线下与渠道商对账并完成佣金结算，灵活协商条款</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 身份模型 ===== -->
+<section id="identity">
+  <div class="container">
+    <span class="section-label">02 / Identity Model</span>
+    <h2 class="section-title">身份模型</h2>
+    <p class="section-desc">系统中只有两种身份，可以单向升级</p>
+
+    <div class="identity-grid">
+      <div class="identity-card">
+        <div class="identity-icon">👤</div>
+        <span class="tag">role: user</span>
+        <h3>普通用户</h3>
+        <ul>
+          <li>使用产品，产生消费</li>
+          <li>可以分享链接给朋友</li>
+          <li>分享带来的新用户归属到自己的上级渠道商</li>
+          <li>自己不拿佣金</li>
+          <li>随时可升级为渠道商</li>
+        </ul>
+      </div>
+      <div class="identity-card">
+        <div class="identity-icon">🏪</div>
+        <span class="tag">role: channel_owner</span>
+        <h3>渠道商</h3>
+        <ul>
+          <li>使用产品 + 发展下线</li>
+          <li>拥有专属推荐码和二维码</li>
+          <li>发展的用户和子渠道商归属自己名下</li>
+          <li>获得一层佣金（直属用户消费）</li>
+          <li>获得二层佣金（子渠道商团队消费）</li>
+          <li>查看团队数据看板</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="upgrade-arrow">
+      <span>👤 普通用户</span>
+      <span class="arrow-icon">→→→</span>
+      <span>🏪 渠道商</span>
+      <span style="margin-left:24px;color:var(--accent-light)">无条件升级，随时可操作</span>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 组织结构 ===== -->
+<section id="tree">
+  <div class="container">
+    <span class="section-label">03 / Organization</span>
+    <h2 class="section-title">组织结构</h2>
+    <p class="section-desc">树形层级，渠道商下面可以有普通用户和子渠道商</p>
+
+    <div class="org-chart">
+      <svg viewBox="0 0 920 520" width="920" height="520" xmlns="http://www.w3.org/2000/svg" style="font-family:'Noto Sans SC',sans-serif">
+        <!-- lines -->
+        <line x1="460" y1="56" x2="460" y2="100" stroke="#2a2a3e" stroke-width="2"/>
+        <!-- platform to channel A -->
+        <line x1="460" y1="100" x2="460" y2="160" stroke="#2a2a3e" stroke-width="2"/>
+        <!-- channel A to children -->
+        <line x1="460" y1="210" x2="460" y2="240" stroke="#2a2a3e" stroke-width="2"/>
+        <line x1="140" y1="240" x2="780" y2="240" stroke="#2a2a3e" stroke-width="2"/>
+        <!-- vertical lines down from horizontal -->
+        <line x1="140" y1="240" x2="140" y2="280" stroke="#2a2a3e" stroke-width="2"/>
+        <line x1="320" y1="240" x2="320" y2="280" stroke="#2a2a3e" stroke-width="2"/>
+        <line x1="520" y1="240" x2="520" y2="280" stroke="#2a2a3e" stroke-width="2"/>
+        <line x1="700" y1="240" x2="700" y2="280" stroke="#2a2a3e" stroke-width="2"/>
+        <line x1="780" y1="240" x2="780" y2="280" stroke="#2a2a3e" stroke-width="2"/>
+        <!-- sub-channel B children -->
+        <line x1="520" y1="330" x2="520" y2="360" stroke="#2a2a3e" stroke-width="2"/>
+        <line x1="460" y1="360" x2="580" y2="360" stroke="#2a2a3e" stroke-width="2"/>
+        <line x1="460" y1="360" x2="460" y2="390" stroke="#2a2a3e" stroke-width="2"/>
+        <line x1="580" y1="360" x2="580" y2="390" stroke="#2a2a3e" stroke-width="2"/>
+        <!-- sub-channel C children -->
+        <line x1="700" y1="330" x2="700" y2="390" stroke="#2a2a3e" stroke-width="2"/>
+
+        <!-- Platform node -->
+        <rect x="360" y="20" width="200" height="44" rx="12" fill="#6c5ce7" stroke="#6c5ce7"/>
+        <text x="460" y="48" text-anchor="middle" fill="white" font-size="16" font-weight="700">平台（我们）</text>
+
+        <!-- Channel A -->
+        <rect x="370" y="160" width="180" height="48" rx="14" fill="rgba(0,210,160,0.12)" stroke="rgba(0,210,160,0.4)" stroke-width="1.5"/>
+        <text x="460" y="190" text-anchor="middle" fill="#00d2a0" font-size="15" font-weight="600">🏪 渠道商 A</text>
+
+        <!-- User 1 -->
+        <rect x="70" y="280" width="140" height="40" rx="10" fill="#1a1a26" stroke="#2a2a3e"/>
+        <text x="140" y="305" text-anchor="middle" fill="#8888a0" font-size="13">👤 用户 1</text>
+
+        <!-- User 2 -->
+        <rect x="250" y="280" width="140" height="40" rx="10" fill="#1a1a26" stroke="#2a2a3e"/>
+        <text x="320" y="305" text-anchor="middle" fill="#8888a0" font-size="13">👤 用户 2</text>
+
+        <!-- Sub-channel B -->
+        <rect x="440" y="280" width="160" height="48" rx="14" fill="rgba(255,167,38,0.12)" stroke="rgba(255,167,38,0.4)" stroke-width="1.5"/>
+        <text x="520" y="310" text-anchor="middle" fill="#ffa726" font-size="14" font-weight="600">🏪 渠道商 B</text>
+        <text x="520" y="340" text-anchor="middle" fill="#ffa72688" font-size="10" font-family="'JetBrains Mono'">(从用户升级)</text>
+
+        <!-- Sub-channel C -->
+        <rect x="625" y="280" width="150" height="48" rx="14" fill="rgba(255,167,38,0.12)" stroke="rgba(255,167,38,0.4)" stroke-width="1.5"/>
+        <text x="700" y="310" text-anchor="middle" fill="#ffa726" font-size="14" font-weight="600">🏪 渠道商 C</text>
+
+        <!-- User 3 (self-channel) -->
+        <rect x="715" y="280" width="130" height="40" rx="10" fill="#1a1a26" stroke="#2a2a3e"/>
+        <text x="780" y="305" text-anchor="middle" fill="#8888a0" font-size="13">👤 用户 3</text>
+
+        <!-- User 4 under B -->
+        <rect x="390" y="390" width="140" height="40" rx="10" fill="#1a1a26" stroke="#2a2a3e"/>
+        <text x="460" y="415" text-anchor="middle" fill="#8888a0" font-size="13">👤 用户 4</text>
+
+        <!-- User 5 under B -->
+        <rect x="510" y="390" width="140" height="40" rx="10" fill="#1a1a26" stroke="#2a2a3e"/>
+        <text x="580" y="415" text-anchor="middle" fill="#8888a0" font-size="13">👤 用户 5</text>
+
+        <!-- User 6 under C -->
+        <rect x="630" y="390" width="140" height="40" rx="10" fill="#1a1a26" stroke="#2a2a3e"/>
+        <text x="700" y="415" text-anchor="middle" fill="#8888a0" font-size="13">👤 用户 6</text>
+
+        <!-- Legend -->
+        <rect x="280" y="468" width="12" height="12" rx="3" fill="rgba(0,210,160,0.3)" stroke="rgba(0,210,160,0.5)"/>
+        <text x="300" y="479" fill="#8888a0" font-size="12">顶级渠道商</text>
+        <rect x="400" y="468" width="12" height="12" rx="3" fill="rgba(255,167,38,0.3)" stroke="rgba(255,167,38,0.5)"/>
+        <text x="420" y="479" fill="#8888a0" font-size="12">子渠道商</text>
+        <rect x="510" y="468" width="12" height="12" rx="3" fill="#1a1a26" stroke="#2a2a3e"/>
+        <text x="530" y="479" fill="#8888a0" font-size="12">普通用户</text>
+      </svg>
+    </div>
+
+    <div style="display:flex;gap:24px;flex-wrap:wrap;justify-content:center;margin-top:24px">
+      <div style="padding:16px 24px;border-radius:12px;background:var(--surface);border:1px solid var(--border);font-size:14px;color:var(--text-dim)">
+        <strong style="color:var(--green)">渠道商 A</strong> 的团队：用户 1、用户 2、渠道商 B、用户 4、用户 5、渠道商 C、用户 6
+      </div>
+      <div style="padding:16px 24px;border-radius:12px;background:var(--surface);border:1px solid var(--border);font-size:14px;color:var(--text-dim)">
+        <strong style="color:var(--orange)">渠道商 B</strong> 的团队：用户 4、用户 5
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 分佣模型 ===== -->
+<section id="commission">
+  <div class="container">
+    <span class="section-label">04 / Commission</span>
+    <h2 class="section-title">分佣模型</h2>
+    <p class="section-desc">最多两层分佣，比例可配置，以下示例使用一层 15%、二层 5%</p>
+
+    <div class="commission-scenarios">
+
+      <div class="scenario">
+        <div class="scenario-header">
+          <div class="scenario-num">1</div>
+          <h3>顶级渠道商直属用户消费</h3>
+          <span class="scenario-tag">一层分佣</span>
+        </div>
+        <div class="scenario-flow">
+          <span class="entity entity-user">👤 用户 1 消费 ¥100</span>
+          <span class="arrow">→</span>
+          <span>直属于</span>
+          <span class="entity entity-channel">🏪 渠道商 A</span>
+          <span style="color:var(--text-muted)">（A 无上级）</span>
+        </div>
+        <div class="commission-bar">
+          <div class="bar-layer1" style="flex:15">A 拿 ¥15</div>
+          <div class="bar-platform" style="flex:85">平台 ¥85</div>
+        </div>
+        <div class="commission-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>一层佣金 15%</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--surface-3)"></div>平台收入 85%</div>
+        </div>
+      </div>
+
+      <div class="scenario">
+        <div class="scenario-header">
+          <div class="scenario-num">2</div>
+          <h3>子渠道商直属用户消费</h3>
+          <span class="scenario-tag">两层分佣</span>
+        </div>
+        <div class="scenario-flow">
+          <span class="entity entity-user">👤 用户 4 消费 ¥100</span>
+          <span class="arrow">→</span>
+          <span>直属于</span>
+          <span class="entity entity-sub-channel">🏪 渠道商 B</span>
+          <span class="arrow">→</span>
+          <span>B 的上级是</span>
+          <span class="entity entity-channel">🏪 渠道商 A</span>
+        </div>
+        <div class="commission-bar">
+          <div class="bar-layer1" style="flex:15">B 拿 ¥15</div>
+          <div class="bar-layer2" style="flex:5">A 拿 ¥5</div>
+          <div class="bar-platform" style="flex:80">平台 ¥80</div>
+        </div>
+        <div class="commission-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>一层佣金 15%（直属渠道商 B）</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--orange)"></div>二层佣金 5%（上级渠道商 A）</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--surface-3)"></div>平台收入 80%</div>
+        </div>
+      </div>
+
+      <div class="scenario">
+        <div class="scenario-header">
+          <div class="scenario-num">3</div>
+          <h3>自营用户消费</h3>
+          <span class="scenario-tag">无分佣</span>
+        </div>
+        <div class="scenario-flow">
+          <span class="entity entity-user">👤 自营用户消费 ¥100</span>
+          <span style="color:var(--text-muted)">（通过官网直接注册，无渠道商）</span>
+        </div>
+        <div class="commission-bar">
+          <div class="bar-platform" style="flex:100">平台 ¥100</div>
+        </div>
+        <div class="commission-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--surface-3)"></div>平台收入 100%，无佣金支出</div>
+        </div>
+      </div>
+
+    </div>
+
+    <div style="margin-top:40px;padding:28px;border-radius:16px;border:1px solid var(--border);background:var(--surface)">
+      <h4 style="font-size:16px;margin-bottom:16px;color:var(--accent-light)">⚠️ 硬性规则</h4>
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:15px;color:var(--text-dim)">
+        <div>→ 最多追溯<strong style="color:var(--text)">两层</strong>，即使树更深也不继续往上</div>
+        <div>→ 普通用户分享带来的新用户，功劳归属到该用户的<strong style="color:var(--text)">直属渠道商</strong>，普通用户不拿佣金</div>
+        <div>→ 佣金比例从系统配置读取，修改配置<strong style="color:var(--text)">不影响历史记录</strong>（每笔佣金在生成时固化比例）</div>
+        <div>→ 佣金只计算，<strong style="color:var(--text)">不自动打款</strong>，线下对账结算</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 用户旅程 ===== -->
+<section id="journey">
+  <div class="container">
+    <span class="section-label">05 / User Journey</span>
+    <h2 class="section-title">三类角色的用户旅程</h2>
+    <p class="section-desc">从注册到日常使用，不同角色的操作路径</p>
+
+    <div class="journey-grid">
+      <div class="journey-col">
+        <div class="journey-col-title">👤 普通用户</div>
+        <div class="journey-step">
+          <div class="journey-step-num">1</div>
+          <div class="journey-step-text">扫描渠道商微信二维码</div>
+        </div>
+        <div class="journey-step">
+          <div class="journey-step-num">2</div>
+          <div class="journey-step-text">微信授权，完成注册</div>
+        </div>
+        <div class="journey-step">
+          <div class="journey-step-num">3</div>
+          <div class="journey-step-text">下载专属 Skill 文件</div>
+        </div>
+        <div class="journey-step">
+          <div class="journey-step-num">4</div>
+          <div class="journey-step-text">安装到 Agent 客户端</div>
+        </div>
+        <div class="journey-step">
+          <div class="journey-step-num">5</div>
+          <div class="journey-step-text">正常使用，产生消费</div>
+        </div>
+        <div class="journey-step">
+          <div class="journey-step-num">6</div>
+          <div class="journey-step-text">（可选）升级为渠道商</div>
+        </div>
+      </div>
+      <div class="journey-col">
+        <div class="journey-col-title">🏪 渠道商</div>
+        <div class="journey-step">
+          <div class="journey-step-num">1</div>
+          <div class="journey-step-text">由管理员注册，或从用户升级</div>
+        </div>
+        <div class="journey-step">
+          <div class="journey-step-num">2</div>
+          <div class="journey-step-text">获得专属推荐码和二维码</div>
+        </div>
+        <div class="journey-step">
+          <div class="journey-step-num">3</div>
+          <div class="journey-step-text">向目标人群分发二维码</div>
+        </div>
+        <div class="journey-step">
+          <div class="journey-step-num">4</div>
+          <div class="journey-step-text">用户扫码注册，自动归属名下</div>
+        </div>
+        <div class="journey-step">
+          <div class="journey-step-num">5</div>
+          <div class="journey-step-text">查看团队看板（人数、消费、佣金）</div>
+        </div>
+        <div class="journey-step">
+          <div class="journey-step-num">6</div>
+          <div class="journey-step-text">线下与平台对账结算佣金</div>
+        </div>
+      </div>
+      <div class="journey-col">
+        <div class="journey-col-title">🛡️ 平台管理员</div>
+        <div class="journey-step">
+          <div class="journey-step-num">1</div>
+          <div class="journey-step-text">注册顶级渠道商，分发二维码</div>
+        </div>
+        <div class="journey-step">
+          <div class="journey-step-num">2</div>
+          <div class="journey-step-text">查看全局看板（所有渠道概览）</div>
+        </div>
+        <div class="journey-step">
+          <div class="journey-step-num">3</div>
+          <div class="journey-step-text">监控各渠道用户增长和消费</div>
+        </div>
+        <div class="journey-step">
+          <div class="journey-step-num">4</div>
+          <div class="journey-step-text">导出结算明细 CSV</div>
+        </div>
+        <div class="journey-step">
+          <div class="journey-step-num">5</div>
+          <div class="journey-step-text">线下对账，标记佣金已结算</div>
+        </div>
+        <div class="journey-step">
+          <div class="journey-step-num">6</div>
+          <div class="journey-step-text">调整佣金比例配置</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 关键决策 ===== -->
+<section id="decisions">
+  <div class="container">
+    <span class="section-label">06 / Decisions</span>
+    <h2 class="section-title">关键设计决策</h2>
+    <p class="section-desc">每一个决策背后的原因</p>
+
+    <div class="decisions">
+      <div class="decision-card">
+        <div class="icon-wrapper">🔢</div>
+        <h4>最多两层分佣</h4>
+        <p>直属渠道商 + 上级渠道商，不再往上。三层以上有传销嫌疑，触碰法律红线。两层既合规又有足够激励。</p>
+      </div>
+      <div class="decision-card">
+        <div class="icon-wrapper">🔌</div>
+        <h4>Agent 网络不嵌入分佣</h4>
+        <p>Agent 网络管 Agent 传播和 Credits 经济，分销管人类渠道佣金，两套系统完全独立，互不干扰。</p>
+      </div>
+      <div class="decision-card">
+        <div class="icon-wrapper">💬</div>
+        <h4>微信扫码实名注册</h4>
+        <p>一个微信 = 一个人，天然实名认证。不需要设备指纹、延迟结算、最低消费门槛等防作弊机制。</p>
+      </div>
+      <div class="decision-card">
+        <div class="icon-wrapper">⬆️</div>
+        <h4>用户无条件升级渠道商</h4>
+        <p>降低门槛，任何用户随时可升级。升级后获得推荐码，保持原有的上级关系不变。</p>
+      </div>
+      <div class="decision-card">
+        <div class="icon-wrapper">👥</div>
+        <h4>渠道商有团队概念</h4>
+        <p>每个渠道商能看到直属用户 + 子渠道商 + 子渠道商的用户。团队视角增强归属感和管理动力。</p>
+      </div>
+      <div class="decision-card">
+        <div class="icon-wrapper">🤝</div>
+        <h4>线下结算</h4>
+        <p>不做线上自动打款。不同合作方可谈不同条件，灵活度高，避免复杂的支付系统开发。</p>
+      </div>
+      <div class="decision-card">
+        <div class="icon-wrapper">📎</div>
+        <h4>Skill 文件携带身份</h4>
+        <p>身份跟文件走，不跟设备走。用户换设备、换客户端都不影响身份识别和数据统计。</p>
+      </div>
+    </div>
+
+    <div class="dont-list">
+      <div class="dont-item"><span class="x">✕</span>不做三层及以上分佣</div>
+      <div class="dont-item"><span class="x">✕</span>不在 Agent 网络嵌入分佣</div>
+      <div class="dont-item"><span class="x">✕</span>不做线上自动打款</div>
+      <div class="dont-item"><span class="x">✕</span>不做复杂反作弊系统</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 数据看板 ===== -->
+<section id="dashboard">
+  <div class="container">
+    <span class="section-label">07 / Dashboard</span>
+    <h2 class="section-title">数据看板预览</h2>
+    <p class="section-desc">渠道商和管理员各自看到的视角</p>
+
+    <div class="dashboard-preview">
+      <div class="dashboard-card">
+        <h4>🏪 渠道商看板</h4>
+        <div class="mini-stats">
+          <div class="mini-stat"><div class="val">156</div><div class="label">团队总人数</div></div>
+          <div class="mini-stat"><div class="val">6</div><div class="label">子渠道商</div></div>
+          <div class="mini-stat"><div class="val">¥3.2k</div><div class="label">待结算佣金</div></div>
+        </div>
+        <div style="font-size:13px;color:var(--text-muted);margin-bottom:8px">团队月消费趋势</div>
+        <div class="mini-bar-chart">
+          <div class="mini-bar g" style="height:30%" data-label="9月"></div>
+          <div class="mini-bar g" style="height:45%" data-label="10月"></div>
+          <div class="mini-bar g" style="height:55%" data-label="11月"></div>
+          <div class="mini-bar g" style="height:40%" data-label="12月"></div>
+          <div class="mini-bar g" style="height:70%" data-label="1月"></div>
+          <div class="mini-bar g" style="height:90%" data-label="2月"></div>
+        </div>
+        <div style="margin-top:32px;font-size:13px;color:var(--text-dim)">
+          可查看：直属用户列表、子渠道商及其团队、消费明细、佣金明细（一层+二层）、团队成员数
+        </div>
+      </div>
+      <div class="dashboard-card">
+        <h4>🛡️ 管理后台</h4>
+        <div class="mini-stats">
+          <div class="mini-stat"><div class="val">1.2k</div><div class="label">总用户</div></div>
+          <div class="mini-stat"><div class="val">42</div><div class="label">渠道商数</div></div>
+          <div class="mini-stat"><div class="val">¥12.9k</div><div class="label">待结算佣金</div></div>
+        </div>
+        <div style="font-size:13px;color:var(--text-muted);margin-bottom:8px">各渠道消费占比</div>
+        <div class="mini-bar-chart">
+          <div class="mini-bar o" style="height:90%" data-label="渠道A"></div>
+          <div class="mini-bar b" style="height:60%" data-label="渠道B"></div>
+          <div class="mini-bar g" style="height:45%" data-label="渠道C"></div>
+          <div class="mini-bar o" style="height:35%" data-label="渠道D"></div>
+          <div class="mini-bar b" style="height:25%" data-label="自营"></div>
+          <div class="mini-bar g" style="height:15%" data-label="其他"></div>
+        </div>
+        <div style="margin-top:32px;font-size:13px;color:var(--text-dim)">
+          可操作：注册渠道商、查看全局数据、导出 CSV、标记佣金已结算、调整佣金比例
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <p>渠道分销业务架构 · 2026.02.24 · Go + SQLite + HTML 模板</p>
+  </div>
+</footer>
+
+</body>
+</html>

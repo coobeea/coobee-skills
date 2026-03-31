@@ -1,0 +1,18 @@
+{
+  "repos": [
+    {
+      "name": "openclaw-skills",
+      "path": "/Users/lifeng/git/git_skills/openclaw-skills",
+      "remote": "https://github.com/openclaw/skills.git",
+      "skill_pattern": "skills/*/SKILL.md",
+      "description": "OpenClaw 社区技能仓库，~2000 个技能，按 skills/{owner}/{name}/ 组织"
+    },
+    {
+      "name": "awesome-claude-skills",
+      "path": "/Users/lifeng/git/git_skills/awesome-claude-skills",
+      "remote": "https://github.com/ComposioHQ/awesome-claude-skills.git",
+      "skill_pattern": "*/SKILL.md",
+      "description": "Anthropic/ComposioHQ 精选技能集合，~31 个高质量技能"
+    }
+  ]
+}

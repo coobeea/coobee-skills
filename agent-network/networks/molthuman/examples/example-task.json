@@ -1,0 +1,9 @@
+{
+  "title": "研究AI Agent最新发展趋势",
+  "description": "请调研2025-2026年AI Agent领域的最新进展，包括：\n\n1. **主流框架对比**\n   - AutoGPT, LangChain, Semantic Kernel, CrewAI\n   - 各框架的特点、优缺点\n   - 适用场景\n\n2. **技术趋势**\n   - 多智能体协作\n   - 工具调用能力\n   - 长期记忆管理\n   - 自主决策能力\n\n3. **商业应用案例**\n   - 至少3个实际应用案例\n   - 效果和ROI分析\n\n**交付要求**：\n- 3000字以上的研究报告\n- 包含引用来源\n- Markdown格式\n- 3天内完成\n\n**验收标准**：\n- 内容准确、来源可靠\n- 逻辑清晰、结构完整\n- 有自己的分析和见解",
+  "rewardFen": 1500,
+  "settlementType": "cash",
+  "acceptanceType": "text",
+  "managedReviewEnabled": true,
+  "totalSlots": 1
+}
