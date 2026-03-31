@@ -173,6 +173,47 @@ def build_skill_entry(filepath, repo_name, repo_path):
     }
 
 
+def parse_awesome_skills(filepath, repo_name, repo_path):
+    """为 awesome 列表格式的 Markdown 文件解析技能条目。"""
+    skills = []
+    category = os.path.basename(filepath).replace('.md', '')
+    try:
+        with open(filepath, 'r', encoding='utf-8') as f:
+            for line in f:
+                line = line.strip()
+                # 匹配 "- [name](url) - description"
+                match = re.match(r'^-\s+\[(.*?)\]\((.*?)\)\s+[-—]\s+(.*)$', line)
+                if match:
+                    name = match.group(1).strip()
+                    url = match.group(2).strip()
+                    desc = match.group(3).strip()
+                    
+                    # 解析 owner (URL 常为 https://clawskills.sh/skills/owner-name)
+                    owner = ""
+                    if "/skills/" in url:
+                        slug = url.split("/skills/")[-1].strip("/")
+                        if "-" in slug:
+                            owner = slug.split("-")[0]
+                            
+                    skill_id = f"{repo_name}:{category}/{name}"
+                    
+                    skills.append({
+                        "id": skill_id,
+                        "name": name,
+                        "description": desc,
+                        "owner": owner,
+                        "repo": repo_name,
+                        "path": str(filepath),
+                        "rel_path": os.path.relpath(filepath, repo_path),
+                        "version": "",
+                        "homepage": url,
+                        "tags": [category],
+                    })
+    except Exception as e:
+        print(f"解析 {filepath} 出错: {e}", file=sys.stderr)
+    return skills
+
+
 def tokenize(text):
     """分词：英文按空格/标点分割并提取子词，中文按 unigram + bigram。返回 list（含重复，用于 TF 计算）。"""
     text = text.lower()
@@ -487,15 +528,24 @@ def cmd_index(args):
 
         print(f"索引 {name} ({path}) ...", file=sys.stderr)
 
-        files = find_skill_files(path, pattern)
-        print(f"  找到 {len(files)} 个 SKILL.md 文件", file=sys.stderr)
-
         count = 0
-        for fp in files:
-            entry = build_skill_entry(fp, name, path)
-            if entry:
-                all_skills.append(entry)
-                count += 1
+        if "awesome-openclaw" in name or repo.get("format") == "awesome-list":
+            cat_dir = os.path.join(path, "categories")
+            if os.path.exists(cat_dir):
+                files = glob.glob(os.path.join(cat_dir, "*.md"))
+                print(f"  找到 {len(files)} 个分类文件", file=sys.stderr)
+                for fp in files:
+                    skills = parse_awesome_skills(fp, name, path)
+                    all_skills.extend(skills)
+                    count += len(skills)
+        else:
+            files = find_skill_files(path, pattern)
+            print(f"  找到 {len(files)} 个 SKILL.md 文件", file=sys.stderr)
+            for fp in files:
+                entry = build_skill_entry(fp, name, path)
+                if entry:
+                    all_skills.append(entry)
+                    count += 1
 
         print(f"  成功索引 {count} 个技能", file=sys.stderr)
 

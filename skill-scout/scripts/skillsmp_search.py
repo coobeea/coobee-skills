@@ -262,6 +262,39 @@ def cmd_categories(args):
     print(json.dumps(output, ensure_ascii=False, indent=2))
 
 
+def search_clawhub(query: str):
+    """在 clawhub.ai 上搜索技能"""
+    url = f"https://clawhub.ai/api/v1/search?q={urllib.parse.quote(query)}"
+    headers = {
+        "Accept": "application/json",
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko)"
+    }
+    
+    try:
+        req = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(req) as response:
+            data = json.loads(response.read().decode())
+            results = data.get("results", [])
+            
+            if not results:
+                print(f"未在 ClawHub 找到关于 '{query}' 的技能。")
+                return
+                
+            print(f"\n在 ClawHub 找到 {len(results)} 个技能:\n")
+            for i, skill in enumerate(results, 1):
+                print(f"[{i}] {skill.get('displayName', skill.get('slug'))} (ID: {skill.get('slug')})")
+                print(f"    评分: {skill.get('score', 0):.2f}")
+                summary = skill.get("summary", "")
+                if len(summary) > 100:
+                    summary = summary[:97] + "..."
+                print(f"    描述: {summary}")
+                print(f"    链接: https://clawhub.ai/skills/{skill.get('slug')}\n")
+    except urllib.error.HTTPError as e:
+        print(f"ClawHub 请求失败: HTTP {e.code}")
+    except Exception as e:
+        print(f"ClawHub 请求出错: {e}")
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="SkillsMP 技能搜索与分析工具",
@@ -301,6 +334,10 @@ def main():
     # categories
     sub.add_parser("categories", help="列出所有分类")
 
+    # === 添加 ClawHub 搜索子命令 ===
+    p_clawhub = sub.add_parser("clawhub", help="在 clawhub.ai 上搜索技能")
+    p_clawhub.add_argument("query", help="搜索关键词")
+
     args = parser.parse_args()
     if not args.command:
         parser.print_help()
@@ -314,7 +351,11 @@ def main():
         "batch-search": cmd_batch_search,
         "categories": cmd_categories,
     }
-    handlers[args.command](args)
+    
+    if args.command == "clawhub":
+        search_clawhub(args.query)
+    else:
+        handlers[args.command](args)
 
 
 if __name__ == "__main__":

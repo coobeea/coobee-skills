@@ -13,6 +13,13 @@
       "remote": "https://github.com/ComposioHQ/awesome-claude-skills.git",
       "skill_pattern": "*/SKILL.md",
       "description": "Anthropic/ComposioHQ 精选技能集合，~31 个高质量技能"
+    },
+    {
+      "name": "awesome-openclaw-skills",
+      "path": "/Users/lifeng/git/git_skills/awesome-openclaw-skills",
+      "remote": "https://github.com/VoltAgent/awesome-openclaw-skills.git",
+      "skill_pattern": "*/SKILL.md",
+      "description": "Awesome OpenClaw Skills (5200+ 技能列表)"
     }
   ]
 }
